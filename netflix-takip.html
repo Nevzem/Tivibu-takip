@@ -325,6 +325,7 @@
   .img-close{background:var(--card-2);color:var(--text);}
   #dealerSearch{width:100%;border:1px solid var(--border);padding:11px 14px;border-radius:12px;background:#fff;color:var(--text);font-size:16px;}
   .device-note{margin:7px 0 12px;font-size:12px;color:var(--text-dim)}
+  .row-card.no-sale{background:#f2f3f5;color:#525a65;} .row-card.no-sale .row-count{color:#68717e;}
   .row-card.top-five{border-left:4px solid #be323d}
   .btn-circle{font-size:14px;font-weight:850;touch-action:manipulation}
 </style>
@@ -494,7 +495,7 @@ function render(){
     if(query && !fold(`${dealer.ad} ${dealer.kod} ${dealer.il}`).includes(query)) return;
     const isTop3 = dealer.adet > 0 && idx < 3;
     const row = document.createElement("div");
-    row.className = "row-card" + (isTop3 ? " " + medalClass[idx] : dealer.adet > 0 && idx < 5 ? " top-five" : "");
+    row.className = "row-card" + (isTop3 ? " " + medalClass[idx] : dealer.adet === 0 ? " no-sale" : idx < 5 ? " top-five" : "");
     const badgeContent = isTop3 ? medalIcons[idx] : dealer.adet > 0 ? (idx + 1) : "–";
     row.innerHTML = `
       <div class="rank-badge">${badgeContent}</div>
@@ -625,9 +626,9 @@ document.getElementById("modalConfirm").onclick = () => {
 let lastImageBlob = null;
 
 function buildShareImage(){
-  const sorted = getSortedDealers().filter(d => d.adet > 0);
+  const all=getSortedDealers(),sorted=all.filter(d=>d.adet>0),waiting=all.filter(d=>d.adet===0);
   const total = dealers.reduce((sum,d)=>sum+d.adet,0), goal=HEDEF_TOPLAM();
-  const W=960, headerH=337, rowH=75, H=headerH+Math.max(sorted.length,1)*rowH+86;
+  const W=960, headerH=337, rowH=75, waitStart=headerH+Math.max(sorted.length,1)*rowH, H=waitStart+(waiting.length?54+Math.ceil(waiting.length/2)*52:0)+68;
   const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext("2d"), fmt=new Intl.NumberFormat("tr-TR");
   const stamp=new Intl.DateTimeFormat("tr-TR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Istanbul"}).format(new Date());
@@ -673,7 +674,18 @@ function buildShareImage(){
     lines(fmt.format(d.adet),W-61,y+44,32,top?tint:"#ffffff",850,"right");
   });
   if(!sorted.length){box(43,headerH,W-86,66,12,"#25242d");lines("Henüz onaylanan satış yok.",63,headerH+41,22,"#d8d0d8",600);}
-  lines("Yalnızca satış girişi yapılan bayiler listelenir.",46,H-29,17,"#b2aab6",500);
+  if(waiting.length){
+    lines("HENÜZ SATIŞ GİRİLMEDİ",46,waitStart+34,17,"#bcb6c1",750);
+    waiting.forEach((d,i)=>{
+      const x=43+(i%2)*445,y=waitStart+47+Math.floor(i/2)*52;
+      box(x,y,429,44,8,"#25242b");
+      ctx.font="700 16px -apple-system, Arial, sans-serif";
+      lines(truncateText(ctx,d.ad.replace("ASİS TELEKOMÜNİKASYON","ASİS TELEKOM"),220),x+12,y+28,16,"#c7c0cc",700);
+      lines(d.kod,x+387,y+28,15,"#aaa3b1",600,"right");
+      lines("0",x+415,y+28,16,"#bcb6c1",750,"right");
+    });
+  }
+  lines("Manuel onaylanan adetler · Anlık görünüm",46,H-27,17,"#b2aab6",500);
   return canvas;
 }
 
