@@ -625,95 +625,55 @@ document.getElementById("modalConfirm").onclick = () => {
 let lastImageBlob = null;
 
 function buildShareImage(){
-  const sorted = getSortedDealers().filter(d=>d.adet>0);
-  const toplam = dealers.reduce((sum, d) => sum + d.adet, 0);
-  const kalan = Math.max(HEDEF_TOPLAM() - toplam, 0);
-  const yuzde = (HEDEF_TOPLAM() > 0 ? Math.round((toplam / HEDEF_TOPLAM()) * 100) : 0);
-
-  const W = 720;
-  const rowH = 56;
-  const headerH = 190;
-  const footerH = 30;
-  const H = headerH + Math.max(1,sorted.length) * rowH + footerH + 20;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = "#f5f6f8";
-  ctx.fillRect(0,0,W,H);
-
-  const headerGradient = ctx.createLinearGradient(0, 0, W, headerH);
-  headerGradient.addColorStop(0, "#7a2337");
-  headerGradient.addColorStop(1, "#182440");
-  ctx.fillStyle = headerGradient;
-  ctx.fillRect(0,0,W,headerH);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 30px -apple-system, Arial, sans-serif";
-  ctx.fillText("TTM NETFLİX SIRALAMA", 28, 46);
-
-  ctx.font = "600 16px -apple-system, Arial, sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
-  ctx.fillText("Netflix kampanyası · Manuel satış takibi", 28, 70);
-
-  ctx.font = "bold 20px -apple-system, Arial, sans-serif";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(`Toplam: ${toplam} adet` + (HEDEF_TOPLAM() ? ` / ${HEDEF_TOPLAM()}` : ""), 28, 108);
-  ctx.fillText(HEDEF_TOPLAM() ? `Kalan: ${kalan}` : "Hedef girilmedi", 28, 134);
-  if(HEDEF_TOPLAM()) ctx.fillText(`Tamamlama: %${yuzde}`, 28, 160);
-
-  const barX = 320, barY = 148, barW = W - barX - 28, barH = 14;
-  ctx.fillStyle = "rgba(0,0,0,0.3)";
-  roundRect(ctx, barX, barY, barW, barH, 7);
-  ctx.fill();
-  ctx.fillStyle = "#00a9e0";
-  roundRect(ctx, barX, barY, barW * (Math.min(yuzde,100)/100), barH, 7);
-  ctx.fill();
-
-  if(!sorted.length){ctx.fillStyle="#676e7a";ctx.font="18px Arial";ctx.fillText("Henüz onaylanmış satış yok.", 28, headerH+34);}
-  const medalColors = ["#d4af37","#b9bcc4","#b5713c"];
-  const medalIcons = ["🥇","🥈","🥉"];
-
-  sorted.forEach((dealer, idx) => {
-    const y = headerH + idx * rowH;
-    const isTop3 = dealer.adet > 0 && idx < 3;
-
-    ctx.fillStyle = idx % 2 === 0 ? "#ffffff" : "#f0f1f4";
-    ctx.fillRect(0, y, W, rowH);
-
-    if(dealer.adet > 0 && idx < 5){
-      ctx.fillStyle = isTop3 ? medalColors[idx] : "#be323d";
-      ctx.fillRect(0, y, 5, rowH);
-    }
-
-    ctx.font = "bold 22px -apple-system, Arial, sans-serif";
-    ctx.fillStyle = isTop3 ? medalColors[idx] : "#7a7e89";
-    const rankText = isTop3 ? medalIcons[idx] : dealer.adet > 0 ? String(idx+1) : "–";
-    ctx.fillText(rankText, 26, y + rowH/2 + 8);
-
-    ctx.font = "bold 19px -apple-system, Arial, sans-serif";
-    ctx.fillStyle = "#1c1e24";
-    ctx.fillText(truncateText(ctx, dealer.ad, 360), 75, y + rowH/2 + 2);
-
-    ctx.font = "14px -apple-system, Arial, sans-serif";
-    ctx.fillStyle = "#7a7e89";
-    ctx.fillText(`${dealer.kod} · ${dealer.il}`, 75, y + rowH/2 + 20);
-
-    ctx.font = "bold 26px -apple-system, Arial, sans-serif";
-    ctx.fillStyle = isTop3 ? medalColors[idx] : "#1c1e24";
-    const countText = String(dealer.adet);
-    const countWidth = ctx.measureText(countText).width;
-    ctx.fillText(countText, W - 40 - countWidth, y + rowH/2 + 8);
+  const sorted = getSortedDealers().filter(d => d.adet > 0);
+  const total = dealers.reduce((sum,d)=>sum+d.adet,0), goal=HEDEF_TOPLAM();
+  const W=960, headerH=337, rowH=75, H=headerH+Math.max(sorted.length,1)*rowH+86;
+  const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext("2d"), fmt=new Intl.NumberFormat("tr-TR");
+  const stamp=new Intl.DateTimeFormat("tr-TR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Istanbul"}).format(new Date());
+  function box(x,y,w,h,r,color){ctx.fillStyle=color;roundRect(ctx,x,y,w,h,r);ctx.fill();}
+  function lines(t,x,y,size,color,weight=500,align="left"){
+    ctx.textAlign=align;ctx.fillStyle=color;ctx.font=weight+" "+size+"px -apple-system, Arial, sans-serif";ctx.fillText(t,x,y);ctx.textAlign="left";
+  }
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,"#261116");bg.addColorStop(.42,"#141419");bg.addColorStop(1,"#101014");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const halo=ctx.createRadialGradient(845,31,7,845,31,340);
+  halo.addColorStop(0,"#6b1725");halo.addColorStop(1,"rgba(80,16,28,0)");
+  ctx.fillStyle=halo;ctx.fillRect(0,0,W,300);
+  const line=ctx.createLinearGradient(0,0,W,0);
+  line.addColorStop(0,"#e50914");line.addColorStop(.65,"#961a32");line.addColorStop(1,"#261116");
+  ctx.fillStyle=line;ctx.fillRect(0,0,W,8);
+  lines("KUZEY ANADOLU  /  TTM",46,53,20,"#ffc3c6",750);
+  lines("TTM NETFLİX SIRALAMA",46,113,46,"#ffffff",850);
+  lines("Onaylanan kampanya satışları",46,152,22,"#cdc6cb",500);
+  lines(stamp,W-46,53,18,"#ead6db",650,"right");
+  const cards=goal>0?[["TOPLAM SATIŞ",fmt.format(total)],["KALAN HEDEF",fmt.format(Math.max(goal-total,0))],["HEDEF GERÇEKLEŞME","%"+fmt.format(Math.round(total*100/goal))]]:[["TOPLAM SATIŞ",fmt.format(total)],["SATIŞ YAPAN BAYİ",fmt.format(sorted.length)]];
+  const cw=(W-92-14*(cards.length-1))/cards.length;
+  cards.forEach(([label,value],i)=>{
+    const x=46+i*(cw+14);box(x,177,cw,99,16,i===0?"#371a22":"#26252d");
+    if(i===0)box(x,193,4,67,2,"#ed3544");
+    lines(label,x+19,210,17,i===0?"#ffacb3":"#c5c1ca",750);
+    lines(value,x+19,253,36,"#ffffff",850);
   });
-
-  ctx.font = "12px -apple-system, Arial, sans-serif";
-  ctx.fillStyle = "#a0a4ad";
-  const footerText = "Kuzey Anadolu · Netflix Kampanyası";
-  const fw = ctx.measureText(footerText).width;
-  ctx.fillText(footerText, (W - fw)/2, H - 12);
-
+  lines("SIRA",46,317,16,"#b4aeb8",750);
+  lines("BAYİ",133,317,16,"#b4aeb8",750);
+  lines("ADET",W-55,317,16,"#b4aeb8",750,"right");
+  const ranks=["#f4cf7d","#d9dce5","#e2ac8d"];
+  sorted.forEach((d,i)=>{
+    const y=headerH+i*rowH, top=i<3, tint=top?ranks[i]:"#e1dbe4";
+    box(43,y,W-86,66,12,top?["#312820","#28272e","#302523"][i]:i<5?"#2f2128":i%2?"#222128":"#1d1d24");
+    if(i<5)box(43,y+7,4,52,2,top?tint:"#ab3948");
+    box(61,y+14,46,38,9,top?["#57462d","#454751","#56392f"][i]:"#39343e");
+    lines(String(i+1),84,y+41,23,tint,800,"center");
+    const short=d.ad.replace("ASİS TELEKOMÜNİKASYON","ASİS TELEKOM").replace("İBRAHİM BAKAN-BAKAN","İBRAHİM BAKAN");
+    ctx.font="750 24px -apple-system, Arial, sans-serif";
+    lines(truncateText(ctx,short,580),133,y+29,24,"#ffffff",750);
+    lines(d.kod+"  ·  "+d.il,133,y+51,16,"#c2bac5",500);
+    lines(fmt.format(d.adet),W-61,y+44,32,top?tint:"#ffffff",850,"right");
+  });
+  if(!sorted.length){box(43,headerH,W-86,66,12,"#25242d");lines("Henüz onaylanan satış yok.",63,headerH+41,22,"#d8d0d8",600);}
+  lines("Yalnızca satış girişi yapılan bayiler listelenir.",46,H-29,17,"#b2aab6",500);
   return canvas;
 }
 
